@@ -1,4 +1,4 @@
-import { ArrowUpRight, RotateCcw, Search } from 'lucide-react';
+import { ArrowUpRight, Check, RotateCcw, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ProductCard } from '../components/ProductCard';
@@ -6,8 +6,10 @@ import { catalogService } from '../services/catalogService';
 import type { Category, Product } from '../types/catalog';
 import { assetUrl } from '../utils/assetUrl';
 
-type PriceRange = 'all' | 'under150' | '150to250' | 'over250';
 type SortOption = 'featured' | 'price-asc' | 'price-desc';
+
+const DEFAULT_MIN_PRICE = 0;
+const DEFAULT_MAX_PRICE = 350;
 
 export function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -16,12 +18,19 @@ export function ProductsPage() {
   const [loading, setLoading] = useState(true);
 
   const initialQuery = searchParams.get('q') ?? '';
-  const initialCategory = searchParams.get('category') ?? 'all';
+  const initialCategory = searchParams.get('category');
 
   const [searchQuery, setSearchQuery] = useState(initialQuery);
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [selectedFormat, setSelectedFormat] = useState<string>('all');
-  const [priceRange, setPriceRange] = useState<PriceRange>('all');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(
+    initialCategory && initialCategory !== 'all' ? [initialCategory] : [],
+  );
+  const [selectedFormats, setSelectedFormats] = useState<string[]>([]);
+
+  const [minPrice, setMinPrice] = useState<number>(DEFAULT_MIN_PRICE);
+  const [maxPrice, setMaxPrice] = useState<number>(DEFAULT_MAX_PRICE);
+  const [minPriceText, setMinPriceText] = useState<string>(String(DEFAULT_MIN_PRICE));
+  const [maxPriceText, setMaxPriceText] = useState<string>(String(DEFAULT_MAX_PRICE));
+
   const [sortBy, setSortBy] = useState<SortOption>('featured');
 
   useEffect(() => {
@@ -33,9 +42,21 @@ export function ProductsPage() {
       .then(([prodData, catData]) => {
         setProducts(prodData);
         setCategories(catData);
+        if (prodData.length > 0) {
+          const highest = Math.max(...prodData.map((p) => p.price));
+          const roundedCeiling = Math.max(DEFAULT_MAX_PRICE, Math.ceil(highest / 50) * 50);
+          setMaxPrice(roundedCeiling);
+          setMaxPriceText(String(roundedCeiling));
+        }
       })
       .finally(() => setLoading(false));
   }, []);
+
+  const catalogMaxPrice = useMemo(() => {
+    if (products.length === 0) return DEFAULT_MAX_PRICE;
+    const highest = Math.max(...products.map((p) => p.price));
+    return Math.max(DEFAULT_MAX_PRICE, Math.ceil(highest / 50) * 50);
+  }, [products]);
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
@@ -48,11 +69,86 @@ export function ProductsPage() {
     setSearchParams(next, { replace: true });
   };
 
+  const toggleCategory = (slug: string) => {
+    setSelectedCategories((prev) =>
+      prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug],
+    );
+  };
+
+  const toggleFormat = (fmt: string) => {
+    setSelectedFormats((prev) =>
+      prev.includes(fmt) ? prev.filter((item) => item !== fmt) : [...prev, fmt],
+    );
+  };
+
+  const handleMinSliderChange = (raw: number) => {
+    const clamped = Math.min(Math.max(DEFAULT_MIN_PRICE, raw), maxPrice);
+    setMinPrice(clamped);
+    setMinPriceText(String(clamped));
+  };
+
+  const handleMaxSliderChange = (raw: number) => {
+    const clamped = Math.max(Math.min(catalogMaxPrice, raw), minPrice);
+    setMaxPrice(clamped);
+    setMaxPriceText(String(clamped));
+  };
+
+  const handleMinInputChange = (val: string) => {
+    setMinPriceText(val);
+    if (val.trim() === '') return;
+    const parsed = Number(val);
+    if (!Number.isNaN(parsed)) {
+      const clamped = Math.min(Math.max(DEFAULT_MIN_PRICE, parsed), catalogMaxPrice);
+      setMinPrice(clamped);
+      if (clamped > maxPrice) {
+        setMaxPrice(clamped);
+        setMaxPriceText(String(clamped));
+      }
+    }
+  };
+
+  const handleMaxInputChange = (val: string) => {
+    setMaxPriceText(val);
+    if (val.trim() === '') return;
+    const parsed = Number(val);
+    if (!Number.isNaN(parsed)) {
+      const clamped = Math.min(Math.max(DEFAULT_MIN_PRICE, parsed), catalogMaxPrice);
+      setMaxPrice(clamped);
+      if (clamped < minPrice) {
+        setMinPrice(clamped);
+        setMinPriceText(String(clamped));
+      }
+    }
+  };
+
+  const handleMinInputBlur = () => {
+    const parsed = Number(minPriceText);
+    const clamped =
+      minPriceText.trim() === '' || Number.isNaN(parsed)
+        ? DEFAULT_MIN_PRICE
+        : Math.min(Math.max(DEFAULT_MIN_PRICE, parsed), maxPrice);
+    setMinPrice(clamped);
+    setMinPriceText(String(clamped));
+  };
+
+  const handleMaxInputBlur = () => {
+    const parsed = Number(maxPriceText);
+    const clamped =
+      maxPriceText.trim() === '' || Number.isNaN(parsed)
+        ? catalogMaxPrice
+        : Math.max(Math.min(catalogMaxPrice, parsed), minPrice);
+    setMaxPrice(clamped);
+    setMaxPriceText(String(clamped));
+  };
+
   const resetFilters = () => {
     setSearchQuery('');
-    setSelectedCategory('all');
-    setSelectedFormat('all');
-    setPriceRange('all');
+    setSelectedCategories([]);
+    setSelectedFormats([]);
+    setMinPrice(DEFAULT_MIN_PRICE);
+    setMaxPrice(catalogMaxPrice);
+    setMinPriceText(String(DEFAULT_MIN_PRICE));
+    setMaxPriceText(String(catalogMaxPrice));
     setSortBy('featured');
     setSearchParams({}, { replace: true });
   };
@@ -71,11 +167,15 @@ export function ProductsPage() {
     const q = searchQuery.trim().toLowerCase();
 
     const list = products.filter((p) => {
-      if (selectedCategory !== 'all' && p.categorySlug !== selectedCategory) return false;
-      if (selectedFormat !== 'all' && p.format !== selectedFormat) return false;
-      if (priceRange === 'under150' && p.price >= 150) return false;
-      if (priceRange === '150to250' && (p.price < 150 || p.price > 250)) return false;
-      if (priceRange === 'over250' && p.price <= 250) return false;
+      if (selectedCategories.length > 0 && !selectedCategories.includes(p.categorySlug)) {
+        return false;
+      }
+      if (selectedFormats.length > 0 && (!p.format || !selectedFormats.includes(p.format))) {
+        return false;
+      }
+      if (p.price < minPrice || p.price > maxPrice) {
+        return false;
+      }
       if (q) {
         const hay = `${p.title} ${p.shortDescription} ${p.categoryName} ${p.format ?? ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -90,13 +190,17 @@ export function ProductsPage() {
       return [...list].sort((a, b) => b.price - a.price);
     }
     return [...list].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
-  }, [products, searchQuery, selectedCategory, selectedFormat, priceRange, sortBy]);
+  }, [products, searchQuery, selectedCategories, selectedFormats, minPrice, maxPrice, sortBy]);
 
   const hasActiveFilter =
     searchQuery.trim() !== '' ||
-    selectedCategory !== 'all' ||
-    selectedFormat !== 'all' ||
-    priceRange !== 'all';
+    selectedCategories.length > 0 ||
+    selectedFormats.length > 0 ||
+    minPrice > DEFAULT_MIN_PRICE ||
+    maxPrice < catalogMaxPrice;
+
+  const minPercent = (minPrice / catalogMaxPrice) * 100;
+  const maxPercent = (maxPrice / catalogMaxPrice) * 100;
 
   return (
     <div className="bg-transparent">
@@ -120,7 +224,7 @@ export function ProductsPage() {
               </p>
             </div>
 
-            {/* Right Banner Visual + Floating Highlight Pill (Image 1 style) */}
+            {/* Right Banner Visual + Floating Highlight Pill */}
             <div className="lg:col-span-6 flex items-center justify-end gap-4 relative">
               <div className="w-full sm:w-80 h-44 rounded-3xl overflow-hidden bg-white border border-zinc-200/70">
                 <img
@@ -131,7 +235,7 @@ export function ProductsPage() {
               </div>
               <Link
                 to="/product/somlim-minimal-gift-box"
-                className="hidden sm:flex items-center gap-3 bg-white border border-zinc-200/80 rounded-2xl p-3 shadow-lg shadow-zinc-900/5 hover:border-orange-300 transition-colors shrink-0"
+                className="hidden sm:flex items-center gap-3 bg-white/90 backdrop-blur-md border border-zinc-200/80 rounded-2xl p-3 shadow-lg shadow-zinc-900/5 hover:border-orange-300 transition-colors shrink-0"
               >
                 <img
                   src={assetUrl('images/product-gift-set.png')}
@@ -151,11 +255,11 @@ export function ProductsPage() {
         </div>
       </section>
 
-      {/* Main 2-Column Catalog Area (Image 1 Sidebar Filters + Grid) */}
+      {/* Main 2-Column Catalog Area */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Sidebar Filters (Image 1 style) */}
-          <aside className="lg:col-span-3 bg-white border border-zinc-200/80 rounded-3xl p-6 space-y-6 lg:sticky lg:top-28">
+          {/* Left Sidebar Filters (Multi-select + Price Input & Slider) */}
+          <aside className="lg:col-span-3 bg-white/80 backdrop-blur-xl border border-white/95 rounded-3xl p-6 space-y-6 shadow-[0_12px_36px_rgba(234,88,12,0.05)] lg:sticky lg:top-28">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-zinc-900">ตัวกรองสินค้า</h2>
               {hasActiveFilter && (
@@ -170,16 +274,19 @@ export function ProductsPage() {
               )}
             </div>
 
-            {/* Category Pills */}
+            {/* Multi-select Categories */}
             <div className="space-y-2.5">
-              <p className="text-xs font-medium text-zinc-400">หมวดหมู่</p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-zinc-500">หมวดหมู่</p>
+                <span className="text-[10px] text-zinc-400">เลือกได้หลายตัวเลือก</span>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedCategory('all')}
+                  onClick={() => setSelectedCategories([])}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                    selectedCategory === 'all'
-                      ? 'bg-orange-600 text-white'
+                    selectedCategories.length === 0
+                      ? 'bg-orange-600 text-white shadow-sm'
                       : 'bg-zinc-100 text-zinc-700 hover:bg-orange-50 hover:text-orange-600'
                   }`}
                 >
@@ -187,82 +294,168 @@ export function ProductsPage() {
                 </button>
                 {categories.map((cat) => {
                   const count = products.filter((p) => p.categorySlug === cat.slug).length;
+                  const isSelected = selectedCategories.includes(cat.slug);
                   return (
                     <button
                       key={cat.id}
                       type="button"
-                      onClick={() => setSelectedCategory(cat.slug)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer text-left ${
-                        selectedCategory === cat.slug
-                          ? 'bg-orange-600 text-white'
+                      onClick={() => toggleCategory(cat.slug)}
+                      aria-pressed={isSelected}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer text-left ${
+                        isSelected
+                          ? 'bg-orange-600 text-white shadow-sm'
                           : 'bg-zinc-100 text-zinc-700 hover:bg-orange-50 hover:text-orange-600'
                       }`}
                     >
-                      {cat.name} ({count})
+                      {isSelected && <Check className="w-3 h-3 shrink-0" />}
+                      <span>
+                        {cat.name} ({count})
+                      </span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Format Pills */}
+            {/* Multi-select Formats */}
             <div className="space-y-2.5 pt-4 border-t border-zinc-100">
-              <p className="text-xs font-medium text-zinc-400">รูปแบบ</p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-zinc-500">รูปแบบ</p>
+                <span className="text-[10px] text-zinc-400">เลือกได้หลายตัวเลือก</span>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedFormat('all')}
+                  onClick={() => setSelectedFormats([])}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                    selectedFormat === 'all'
+                    selectedFormats.length === 0
                       ? 'bg-zinc-900 text-white'
                       : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
                   }`}
                 >
                   ทุกรูปแบบ
                 </button>
-                {formats.map(([fmt, count]) => (
-                  <button
-                    key={fmt}
-                    type="button"
-                    onClick={() => setSelectedFormat(fmt)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                      selectedFormat === fmt
-                        ? 'bg-zinc-900 text-white'
-                        : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
-                    }`}
-                  >
-                    {fmt} <span className="opacity-60">{count}</span>
-                  </button>
-                ))}
+                {formats.map(([fmt, count]) => {
+                  const isSelected = selectedFormats.includes(fmt);
+                  return (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => toggleFormat(fmt)}
+                      aria-pressed={isSelected}
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-zinc-900 text-white'
+                          : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
+                      }`}
+                    >
+                      {isSelected && <Check className="w-3 h-3 shrink-0" />}
+                      <span>
+                        {fmt} <span className="opacity-60">{count}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Price Range Bars (Image 1 style) */}
-            <div className="space-y-2.5 pt-4 border-t border-zinc-100">
-              <p className="text-xs font-medium text-zinc-400">ช่วงราคา</p>
-              <div className="space-y-1.5">
-                {[
-                  { id: 'all' as const, label: 'ทุกช่วงราคา' },
-                  { id: 'under150' as const, label: 'ต่ำกว่า ฿150' },
-                  { id: '150to250' as const, label: '฿150 – ฿250' },
-                  { id: 'over250' as const, label: 'มากกว่า ฿250' },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setPriceRange(opt.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-                      priceRange === opt.id
-                        ? 'bg-orange-50 text-orange-700 border border-orange-200'
-                        : 'text-zinc-600 hover:bg-zinc-50'
-                    }`}
-                  >
-                    <span>{opt.label}</span>
-                    {priceRange === opt.id && (
-                      <span className="w-2 h-2 rounded-full bg-orange-600" />
-                    )}
-                  </button>
-                ))}
+            {/* Price Range: Numeric Inputs + Dual-Handle Slide Bar */}
+            <div className="space-y-4 pt-4 border-t border-zinc-100">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-zinc-500">ช่วงราคา (บาท)</p>
+                <span className="text-[11px] font-semibold text-orange-600">
+                  ฿{minPrice} – ฿{maxPrice}
+                </span>
+              </div>
+
+              {/* Numeric Min/Max Inputs */}
+              <div className="grid grid-cols-2 gap-2.5 items-center">
+                <div>
+                  <label htmlFor="min-price-input" className="block text-[10px] text-zinc-400 mb-1">
+                    ต่ำสุด
+                  </label>
+                  <div className="relative">
+                    <span className="text-xs text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2">
+                      ฿
+                    </span>
+                    <input
+                      id="min-price-input"
+                      type="number"
+                      min={DEFAULT_MIN_PRICE}
+                      max={catalogMaxPrice}
+                      value={minPriceText}
+                      onChange={(e) => handleMinInputChange(e.target.value)}
+                      onBlur={handleMinInputBlur}
+                      className="w-full pl-6 pr-2.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200/80 text-xs font-medium text-zinc-900 focus:outline-none focus:bg-white focus:border-orange-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="max-price-input" className="block text-[10px] text-zinc-400 mb-1">
+                    สูงสุด
+                  </label>
+                  <div className="relative">
+                    <span className="text-xs text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2">
+                      ฿
+                    </span>
+                    <input
+                      id="max-price-input"
+                      type="number"
+                      min={DEFAULT_MIN_PRICE}
+                      max={catalogMaxPrice}
+                      value={maxPriceText}
+                      onChange={(e) => handleMaxInputChange(e.target.value)}
+                      onBlur={handleMaxInputBlur}
+                      className="w-full pl-6 pr-2.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200/80 text-xs font-medium text-zinc-900 focus:outline-none focus:bg-white focus:border-orange-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Dual-Handle Range Slide Bar */}
+              <div className="pt-1 pb-2">
+                <div className="relative h-5 flex items-center">
+                  {/* Track */}
+                  <div className="w-full h-1.5 rounded-full bg-zinc-200 relative overflow-hidden">
+                    <div
+                      className="absolute top-0 bottom-0 bg-orange-600 rounded-full"
+                      style={{
+                        left: `${minPercent}%`,
+                        right: `${100 - maxPercent}%`,
+                      }}
+                    />
+                  </div>
+
+                  {/* Min Range Handle */}
+                  <input
+                    type="range"
+                    min={DEFAULT_MIN_PRICE}
+                    max={catalogMaxPrice}
+                    step={5}
+                    value={minPrice}
+                    onChange={(e) => handleMinSliderChange(Number(e.target.value))}
+                    aria-label="เลื่อนราคาต่ำสุด"
+                    className="range-slider-thumb absolute inset-0 w-full h-full m-0"
+                  />
+
+                  {/* Max Range Handle */}
+                  <input
+                    type="range"
+                    min={DEFAULT_MIN_PRICE}
+                    max={catalogMaxPrice}
+                    step={5}
+                    value={maxPrice}
+                    onChange={(e) => handleMaxSliderChange(Number(e.target.value))}
+                    aria-label="เลื่อนราคาสูงสุด"
+                    className="range-slider-thumb absolute inset-0 w-full h-full m-0"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-[10px] text-zinc-400 mt-1">
+                  <span>฿{DEFAULT_MIN_PRICE}</span>
+                  <span>฿{catalogMaxPrice}</span>
+                </div>
               </div>
             </div>
           </aside>
@@ -278,7 +471,7 @@ export function ProductsPage() {
                   value={searchQuery}
                   onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder="ค้นหาสินค้าส้มลิ้ม..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-full bg-zinc-100/90 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:bg-white border border-transparent focus:border-orange-300"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white/80 backdrop-blur-md text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:bg-white border border-zinc-200/80 focus:border-orange-300"
                 />
               </div>
 
@@ -290,7 +483,7 @@ export function ProductsPage() {
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                   aria-label="เรียงลำดับสินค้า"
-                  className="px-4 py-2 rounded-full bg-white border border-zinc-200 text-xs font-medium text-zinc-700 focus:outline-none focus:border-orange-400 cursor-pointer"
+                  className="px-4 py-2 rounded-full bg-white/85 backdrop-blur-md border border-zinc-200 text-xs font-medium text-zinc-700 focus:outline-none focus:border-orange-400 cursor-pointer"
                 >
                   <option value="featured">เรียงตาม: แนะนำ</option>
                   <option value="price-asc">ราคา: ต่ำไปสูง</option>
@@ -307,12 +500,12 @@ export function ProductsPage() {
                 ))}
               </div>
             ) : filteredProducts.length === 0 ? (
-              <div className="bg-zinc-50 border border-zinc-200/70 rounded-3xl p-12 text-center space-y-4">
+              <div className="bg-white/75 backdrop-blur-md border border-zinc-200/70 rounded-3xl p-12 text-center space-y-4">
                 <p className="text-base font-semibold text-zinc-800">
                   ไม่พบสินค้าที่ตรงกับเงื่อนไขการค้นหา
                 </p>
                 <p className="text-sm text-zinc-500">
-                  ลองเปลี่ยนคำค้นหา หรือล้างตัวกรองเพื่อดูสินค้าทั้งหมดของเรา
+                  ลองเปลี่ยนคำค้นหา ช่วงราคา หรือล้างตัวกรองเพื่อดูสินค้าทั้งหมดของเรา
                 </p>
                 <button
                   type="button"
