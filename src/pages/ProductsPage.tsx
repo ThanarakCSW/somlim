@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ProductCard } from '../components/ProductCard';
 import { catalogService } from '../services/catalogService';
 import type { Category, Product } from '../types/catalog';
+import { assetUrl } from '../utils/assetUrl';
 
 type PriceRange = 'all' | 'under150' | '150to250' | 'over250';
 type SortOption = 'featured' | 'price-asc' | 'price-desc';
@@ -123,7 +124,7 @@ export function ProductsPage() {
             <div className="lg:col-span-6 flex items-center justify-end gap-4 relative">
               <div className="w-full sm:w-80 h-44 rounded-3xl overflow-hidden bg-white border border-zinc-200/70">
                 <img
-                  src="/images/hero-somlim.png"
+                  src={assetUrl('images/hero-somlim.png')}
                   alt="คอลเลกชันสินค้าส้มลิ้ม"
                   className="w-full h-full object-cover"
                 />
@@ -133,7 +134,7 @@ export function ProductsPage() {
                 className="hidden sm:flex items-center gap-3 bg-white border border-zinc-200/80 rounded-2xl p-3 shadow-lg shadow-zinc-900/5 hover:border-orange-300 transition-colors shrink-0"
               >
                 <img
-                  src="/images/product-gift-set.png"
+                  src={assetUrl('images/product-gift-set.png')}
                   alt="ชุดของฝากส้มลิ้ม"
                   className="w-12 h-12 rounded-xl object-cover bg-[#F7F7F6]"
                 />

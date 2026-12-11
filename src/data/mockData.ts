@@ -1,4 +1,5 @@
 import type { Article, Category, Product } from '../types/catalog';
+import { assetUrl } from '../utils/assetUrl';
 
 export const mockCategories: Category[] = [
   {
@@ -30,7 +31,7 @@ export const mockProducts: Product[] = [
     `,
     price: 129,
     originalPrice: 159,
-    imageUrl: '/images/product-classic-roll.png',
+    imageUrl: assetUrl('images/product-classic-roll.png'),
     categorySlug: 'traditional',
     categoryName: 'มะม่วงกวนสูตรดั้งเดิม',
     tiktokUrl: 'https://www.tiktok.com/@somlim.official',
@@ -50,7 +51,7 @@ export const mockProducts: Product[] = [
     `,
     price: 149,
     originalPrice: null,
-    imageUrl: '/images/product-flower-bite.png',
+    imageUrl: assetUrl('images/product-flower-bite.png'),
     categorySlug: 'flower-bites',
     categoryName: 'มะม่วงกวนทรงดอกไม้/คำพอดี',
     tiktokUrl: 'https://www.tiktok.com/@somlim.official',
@@ -70,7 +71,7 @@ export const mockProducts: Product[] = [
     `,
     price: 289,
     originalPrice: 340,
-    imageUrl: '/images/product-gift-set.png',
+    imageUrl: assetUrl('images/product-gift-set.png'),
     categorySlug: 'gift-sets',
     categoryName: 'ชุดของฝากส้มลิ้ม',
     tiktokUrl: 'https://www.tiktok.com/@somlim.official',
@@ -90,7 +91,7 @@ export const mockProducts: Product[] = [
     `,
     price: 139,
     originalPrice: null,
-    imageUrl: '/images/product-spicy-mango.png',
+    imageUrl: assetUrl('images/product-spicy-mango.png'),
     categorySlug: 'flower-bites',
     categoryName: 'มะม่วงกวนทรงดอกไม้/คำพอดี',
     tiktokUrl: 'https://www.tiktok.com/@somlim.official',
@@ -110,7 +111,7 @@ export const mockProducts: Product[] = [
     `,
     price: 159,
     originalPrice: 179,
-    imageUrl: '/images/product-classic-roll.png',
+    imageUrl: assetUrl('images/product-classic-roll.png'),
     categorySlug: 'traditional',
     categoryName: 'มะม่วงกวนสูตรดั้งเดิม',
     tiktokUrl: 'https://www.tiktok.com/@somlim.official',
@@ -130,7 +131,7 @@ export const mockProducts: Product[] = [
     `,
     price: 249,
     originalPrice: 280,
-    imageUrl: '/images/product-gift-set.png',
+    imageUrl: assetUrl('images/product-gift-set.png'),
     categorySlug: 'gift-sets',
     categoryName: 'ชุดของฝากส้มลิ้ม',
     tiktokUrl: 'https://www.tiktok.com/@somlim.official',
@@ -152,7 +153,7 @@ export const mockArticles: Article[] = [
       <p>เราเลือกใช้มะม่วงแก้วขมิ้นและมะม่วงน้ำดอกไม้สุกงอมตามธรรมชาติในสัดส่วนที่พอดี มะม่วงแก้วขมิ้นให้ความหอมและรสเปรี้ยวสดชื่น ส่วนมะม่วงน้ำดอกไม้ให้เนื้อสัมผัสที่เนียนละเอียดและรสหวานนุ่มนวล</p>
       <p>เมื่อนำมาปั่นรวมและเคี่ยวด้วยไฟอ่อนๆ น้ำตาลธรรมชาติในผลไม้จะค่อยๆ เข้มข้นขึ้น ทำให้ได้รสชาติที่กลมกล่อมโดยไม่ต้องพึ่งสารแต่งกลิ่นหรือน้ำตาลทรายปริมาณมาก</p>
     `,
-    coverImageUrl: '/images/story-orchard.png',
+    coverImageUrl: assetUrl('images/story-orchard.png'),
     publishedAt: '2026-11-18',
     readTime: '3 นาที',
   },
@@ -165,7 +166,7 @@ export const mockArticles: Article[] = [
       <p>การทำส้มลิ้มให้อร่อยและสีสวยเป็นสีเหลืองอำพันตามธรรมชาตินั้นต้องอาศัยเวลาและความอดทน หากใช้ไฟแรงเกินไป เนื้อมะม่วงจะไหม้และมีสีคล้ำเสียรสชาติ</p>
       <p>ทีมงานของเราจะค่อยๆ กวนเนื้อมะม่วงด้วยไฟอ่อนสม่ำเสมอเป็นเวลากว่า 5–6 ชั่วโมง จนน้ำระเหยออกพอดี จากนั้นจึงนำไปรีดและตากในโดมอบพลังงานแสงอาทิตย์ระบบปิดที่สะอาด ปลอดฝุ่น เพื่อคงคุณค่าและกลิ่นหอมของมะม่วงแท้ไว้มากที่สุด</p>
     `,
-    coverImageUrl: '/images/hero-somlim.png',
+    coverImageUrl: assetUrl('images/hero-somlim.png'),
     publishedAt: '2026-11-25',
     readTime: '4 นาที',
   },
@@ -181,7 +182,7 @@ export const mockArticles: Article[] = [
         <li><strong>ในตู้เย็น:</strong> หากต้องการเก็บไว้นาน 2–3 เดือน สามารถแช่ในตู้เย็นช่องธรรมดาได้ และนำออกมาวางไว้ที่อุณหภูมิห้องสัก 10 นาทีก่อนทาน เนื้อจะกลับมานุ่มหนึบเหมือนเดิม</li>
       </ul>
     `,
-    coverImageUrl: '/images/product-flower-bite.png',
+    coverImageUrl: assetUrl('images/product-flower-bite.png'),
     publishedAt: '2026-12-03',
     readTime: '2 นาที',
   },

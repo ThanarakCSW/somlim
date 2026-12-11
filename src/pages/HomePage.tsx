@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { catalogService } from '../services/catalogService';
 import type { Product } from '../types/catalog';
+import { assetUrl } from '../utils/assetUrl';
 
 const heroFeatures = [
   { icon: Award, label: 'มะม่วงคุณภาพ' },
@@ -125,7 +126,7 @@ export function HomePage() {
               className="pointer-events-none absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-tr from-orange-300/35 via-amber-200/35 to-orange-100/20 blur-3xl"
             />
             <img
-              src="/images/hero-somlim-cutout.png"
+              src={assetUrl('images/hero-somlim-cutout.png')}
               alt="มะม่วงกวนส้มลิ้ม"
               className="relative z-10 w-full max-w-xl h-auto object-contain drop-shadow-[0_28px_40px_rgba(124,45,18,0.16)] select-none"
             />
@@ -287,7 +288,7 @@ export function HomePage() {
             <div className="bg-white/65 backdrop-blur-xl border border-white/95 rounded-[2rem] p-2.5 shadow-lg shadow-orange-950/5">
               <div className="rounded-[1.5rem] overflow-hidden aspect-[4/3]">
                 <img
-                  src="/images/story-orchard.png"
+                  src={assetUrl('images/story-orchard.png')}
                   alt="จากสวนสู่การกวนแบบพิถีพิถัน ส้มลิ้ม"
                   className="w-full h-full object-cover"
                 />
@@ -388,7 +389,7 @@ export function HomePage() {
 
             <div className="md:col-span-5 flex justify-center md:justify-end">
               <img
-                src="/images/product-gift-set-cutout.png"
+                src={assetUrl('images/product-gift-set-cutout.png')}
                 alt="ชุดของฝากส้มลิ้ม พรีเมียม"
                 className="w-56 sm:w-64 h-auto object-contain drop-shadow-[0_22px_32px_rgba(0,0,0,0.35)]"
               />

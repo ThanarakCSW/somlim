@@ -1,5 +1,6 @@
 import { ArrowRight, Award, Leaf, Sparkles, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { assetUrl } from '../utils/assetUrl';
 
 const highlights = [
   {
@@ -52,7 +53,7 @@ export function AboutPage() {
           <div className="lg:col-span-6">
             <div className="rounded-[2.5rem] overflow-hidden bg-[#F7F7F6] border border-zinc-200/70 aspect-[4/3]">
               <img
-                src="/images/story-orchard.png"
+                src={assetUrl('images/story-orchard.png')}
                 alt="จากสวนสู่การกวนแบบพิถีพิถัน ส้มลิ้ม"
                 className="w-full h-full object-cover"
               />
