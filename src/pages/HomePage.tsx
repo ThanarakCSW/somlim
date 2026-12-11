@@ -134,7 +134,7 @@ export function HomePage() {
         </div>
 
         {/* Overlapping Frosted Glass 4-Highlight Bar (Bistro Feature Strip) */}
-        <div className="relative z-20 mt-4 lg:-mt-2 mx-auto max-w-5xl">
+        <div className="relative z-20 mt-10 lg:mt-12 mx-auto max-w-5xl">
           <div className="bg-white/75 backdrop-blur-2xl border border-white/95 rounded-3xl shadow-[0_20px_50px_rgba(234,88,12,0.08)] grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-orange-100/80">
             {heroFeatures.map((item) => {
               const Icon = item.icon;
